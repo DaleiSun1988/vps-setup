@@ -1,0 +1,3 @@
+---
+# Account used only by playbooks/bootstrap.yml, before admin_user exists
+bootstrap_user: root

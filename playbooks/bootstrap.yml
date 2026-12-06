@@ -1,0 +1,26 @@
+---
+# Runs as root to create {{ admin_user }}. Every later play connects as that user.
+- name: Bootstrap the admin user
+  hosts: vps
+  gather_facts: false
+  become: false
+  vars:
+    ansible_user: "{{ bootstrap_user }}"
+  tasks:
+    - name: Probe for root SSH access
+      # The `true` command is a no-op success check. Using raw avoids
+      # requiring Python on a fresh host while confirming SSH access.
+      ansible.builtin.raw: "true"
+      register: bootstrap_probe
+      changed_when: false
+      ignore_unreachable: true
+
+    - name: Create the admin account
+      when: bootstrap_probe is not unreachable
+      block:
+        - name: Gather facts
+          ansible.builtin.setup:
+
+        - name: Apply the bootstrap role
+          ansible.builtin.include_role:
+            name: bootstrap
