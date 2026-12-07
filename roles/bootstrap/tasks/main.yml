@@ -44,3 +44,16 @@
     key: "{{ admin_ssh_public_key }}"
     manage_dir: true
     exclusive: true
+
+- name: Grant passwordless sudo via a validated drop-in
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ admin_user }}"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: "0400"
+    validate: "visudo -cf %s"
+
+- name: Set the hostname to inventory name
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
