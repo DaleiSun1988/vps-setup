@@ -5,3 +5,7 @@ bootstrap_user: root
 
 # Admin user created on every host
 admin_user: dalei
+
+# Extra TCP ports opened to the public on every host (common role).
+# 8081: Spring Boot app.
+public_tcp_ports: [8081, 47089, 9443, 9090]

@@ -1,1 +1,33 @@
 ---
+- name: Ensure vm.max_map_count for Elasticsearch
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "262144"
+    sysctl_file: /etc/sysctl.d/99-elasticsearch.conf
+    state: present
+    reload: true
+
+- name: Base packages
+  ansible.builtin.package:
+    name: "{{ base_packages }}"
+    state: present
+  vars:
+    base_packages: ['curl', 'unzip', 'git', 'firewalld', 'vim']
+
+# --- Firewall baseline ---
+# firewalld is the default and SSH is already allowed; just ensure it runs.
+- name: Ensure firewalld is enabled
+  ansible.builtin.systemd:
+    name: firewalld
+    enabled: true
+    state: started
+
+# Extra public TCP hosts (public_tcp_ports in group_vars), e.g. 8081 for Spring Boot.
+# A container port published with -p does not need this: Docker bypasses that host firewall.
+- name: Open extra public TCP ports
+  ansible.posix.firewalld:
+    port: "{{ item }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ public_tcp_ports | default([]) }}"
