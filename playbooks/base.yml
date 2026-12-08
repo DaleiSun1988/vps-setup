@@ -1,0 +1,9 @@
+---
+# Baseline setup for every managed machine:
+# configure sysctl, install packages, and set up the firewall
+- name: Baseline configuration
+  hosts: vps
+  become: true
+  roles:
+    - role: common
+      tags: [common, base]
