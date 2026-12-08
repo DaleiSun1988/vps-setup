@@ -31,3 +31,29 @@
     immediate: true
     state: enabled
   loop: "{{ public_tcp_ports | default([]) }}"
+
+# --- Shell for the admin user ---
+- name: Install oh-my-zsh for the admin user
+  ansible.builtin.git:
+    repo: https://github.com/ohmyzsh/ohmyzsh.git
+    dest: "~{{ admin_user }}/.oh-my-zsh"
+    version: master
+    depth: 1
+    update: false
+  become: true
+  become_user: "{{ admin_user }}"
+
+- name: Configure oh-my-zsh in .zshrc
+  ansible.builtin.blockinfile:
+    path: "~{{ admin_user }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - oh-my-zsh"
+    create: true
+    mode: "0644"
+    block: |
+      export ZSH="$HOME/.oh-my-zsh"
+      ZSH_THEME="{{ ohmyzsh_theme | default('robbyrussell') }}"
+      plugins=({{ ohmyzsh_plugins | default(['git']) | join(' ') }})
+      source "$ZSH/oh-my-zsh.sh"
+      PROMPT="%F{green}%n@%m%f ${PROMPT}"
+  become: true
+  become_user: "{{ admin_user }}"
