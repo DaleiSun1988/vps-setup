@@ -4,3 +4,6 @@
 - name: WireGuard mesh
   hosts: wireguard_mesh
   become: true
+  roles:
+    - role: wireguard
+      tags: [wireguard, network, wg]

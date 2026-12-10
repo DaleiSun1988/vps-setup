@@ -1,0 +1,45 @@
+---
+# Idemponent WireGuard mesh between nodes over their public IPs.
+# Keys are generated on each host once and public keys exchanged via hostvars
+
+- name: Install WireGuard
+  ansible.builtin.package:
+    name: wireguard-tools
+    state: present
+
+- name: Generate private key (once)
+  ansible.builtin.shell: "umask 077; wg genkey > /etc/wireguard/privatekey"
+  args:
+    # Turns private key creation idemponent
+    creates: /etc/wireguard/privatekey
+
+- name: Derive public key (once)
+  ansible.builtin.shell: "wg pubkey < /etc/wireguard/privatekey > /etc/wireguard/publickey"
+  args:
+    # Turns public key derivation idemponent
+    creates: /etc/wireguard/publickey
+
+- name: Read this host's private key
+  ansible.builtin.slurp:
+    src: /etc/wireguard/privatekey
+  register: wireguard_private_slurp
+
+- name: Read this host's public key
+  ansible.builtin.slurp:
+    src: /etc/wireguard/publickey
+  register: wireguard_public_slurp
+
+# `slurp` returns file contents base64-encoded, so we decode. Setting these as
+# facts makes them readable as hostvars[other_host].wireguard_public_key from other host
+- name: Keys as facts (public shared to peers; private stays local)
+  ansible.builtin.set_fact:
+    wireguard_private_key: "{{ wireguard_private_slurp.content | b64decode | trim }}"
+    wireguard_public_key: "{{ wireguard_public_slurp.content | b64decode | trim }}"
+  no_log: true
+
+- name: Open the WireGuard UDP port
+  ansible.posix.firewalld:
+    port: "{{ wg_port }}/udp"
+    permanent: true
+    immediate: true
+    state: enabled
