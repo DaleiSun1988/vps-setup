@@ -2,10 +2,15 @@
 # Elasticsearch needs three things first:
 #   bootstrap.yml -> creates the admin user that we log in with
 #   base.yml      -> base packages, the firewall and vm.max_map_count
+#   network.yml   -> WireGuard, because nodes talk over the tunnel (transport 9300)
 - name: Bootstrap
   ansible.builtin.import_playbook: bootstrap.yml
   when: not (skip_prereqs | default(false) | bool)
 
 - name: Baseline
   ansible.builtin.import_playbook: base.yml
+  when: not (skip_prereqs | default(false) | bool)
+
+- name: Network
+  ansible.builtin.import_playbook: network.yml
   when: not (skip_prereqs | default(false) | bool)

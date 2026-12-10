@@ -1,1 +1,10 @@
 ---
+# Default Python interpreter on managed hosts
+ansible_python_interpreter: /usr/bin/python3
+
+# Account used only by playbooks/bootstrap.yml, before admin_user exists
+bootstrap_user: root
+
+# Admin user created on every host; used as default SSH user after bootstrap
+admin_user: dalei
+ansible_user: "{{ admin_user }}"

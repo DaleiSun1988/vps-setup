@@ -5,7 +5,7 @@ The role is run through [`playbooks/base.yml`](../../playbooks/base.yml) for the
 
 ## Configuration
 
-Set these variables in `inventory/group_vars/vps/main.yml`:
+Set these variables in `inventory/group_vars/all/main.yml` (`admin_user`) and `inventory/group_vars/vps/main.yml`:
 
 - `admin_user`: account whose Oh My Zsh setup is configured
 - `public_tcp_ports`: TCP ports to allow through `firewalld`; defaults to an empty list

@@ -5,7 +5,7 @@ The role is run through [`playbooks/bootstrap.yml`](../../playbooks/bootstrap.ym
 
 ## Configuration
 
-Set these variables in `inventory/group_vars/vps/main.yml`:
+Set these variables in `inventory/group_vars/all/main.yml`:
 
 - `bootstrap_user`: SSH user used by the bootstrap playbook, normally `root`
 - `admin_user`: account created on each host
