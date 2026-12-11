@@ -1,0 +1,3 @@
+# Ansible managed: wg0.conf
+[Interface]
+Address = {{ wg_ip }}/{{ wg_subnet_cidr.split('/')[1] }}

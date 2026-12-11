@@ -43,3 +43,12 @@
     permanent: true
     immediate: true
     state: enabled
+
+- name: Render wg0.conf
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: "/etc/wireguard/{{ wg_interface }}.conf"
+    owner: root
+    group: root
+    mode: "0400"
+  notify: Restart wireguard

@@ -1,0 +1,17 @@
+---
+# node1: Elasticsearch cluster node and certificate authority
+
+# Elasticsearch:
+# - Runs as a master-eligible data node.
+# - Participates in a three-node HA cluster with a quorum of two voting nodes.
+
+# TLS:
+# - Stores the private transport CA and HTTP CA.
+# - Uses both CAs to generate certificates for the cluster.
+# - Transport certificates authenticate node-to-node traffic.
+# - HTTP certificates authenticate the Elasticsearch REST API.
+
+# Inventory:
+# - Playbooks determine which roles run on node1 by reading inventory group
+#   membership from inventory/hosts.yml.
+wg_ip: "10.10.0.1"

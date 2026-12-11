@@ -1,0 +1,11 @@
+---
+# node3: Elasticsearch cluster node
+
+# Elasticsearch:
+# - Runs as a master-eligible data node.
+# - Participates in the three-node HA cluster with a quorum of two voting nodes.
+#
+# Inventory:
+# - Playbooks determine which roles run on node3 by reading inventory group
+#   membership from inventory/hosts.yml.
+wg_ip: "10.10.0.3"
