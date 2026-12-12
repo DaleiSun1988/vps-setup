@@ -24,7 +24,7 @@
 # Both serve HTTPS directly on the WireGuard IP (no public proxy); certs come from
 # the private CAs on `es_ca_host`.
 #
-# IMPORTANT: Play 1 must run against the ENTITLE `es_cluster` group together
+# IMPORTANT: Play 1 must run against the ENTIRE `es_cluster` group together
 # (avoid using `--limit` across cluster members) because:
 #   - TLS Certificate Exchange : Certs are issued on `es_ca_host` for every member.
 #   - Peer Discovery           : `discovery.seed_hosts` is rendered from all group members.

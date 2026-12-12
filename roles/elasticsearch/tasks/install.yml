@@ -1,0 +1,24 @@
+---
+# Repo + pinned install. The version pin keeps all cluster nodes identical.
+- name: Import Elastic GPG key
+  ansible.builtin.rpm_key:
+    key: "https://artifacts.elastic.co/GPG-KEY-elasticsearch"
+    state: present
+
+- name: Add Elastic yum repo
+  ansible.builtin.yum_repository:
+    name: elasticsearch
+    description: Elasticsearch repository for 9.x packages
+    baseurl: "https://artifacts.elastic.co/packages/9.x/yum"
+    gpgcheck: true
+    gpgkey: "https://artifacts.elastic.co/GPG-KEY-elasticsearch"
+    # Keep disabled so normal dnf updates don't upgrade ES; enable it with enablerepo when needed.
+    enabled: false
+    state: present
+
+# the version is PINNED (elasticsearch-9.5.7)
+- name: Install Elasticsearch with pinned version
+  ansible.builtin.dnf:
+    name: "elasticsearch-{{ elastic_stack_version }}"
+    enablerepo: elasticsearch
+    state: present

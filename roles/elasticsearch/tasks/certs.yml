@@ -1,0 +1,15 @@
+---
+# TLS certificates for Elasticsearch, using two separate CAs:
+#   transport (9300) -> node-to-node only; own CA, verification_mode: full (CA + SAN check).
+#   http      (9200) -> HTTPS for clients and Kibana; separate CA that clients trust.
+#
+# All CAs and certs are created on es_ca_host. Each node copies its own files
+# from es_ca_host with a delegated slurp so private keys are not saved in facts.
+# Every host in the `kibana` group also gets an http server cert here (for
+# browser HTTPS); the kibana role copies it from es_ca_host the same way.
+
+- name: Generate both CAs and all certs on the authority node
+  ansible.builtin.include_tasks: pki-bundle.yml
+  loop_control:
+    loop_var: pki_bundle
+  when: inventory_hostname == es_ca_host

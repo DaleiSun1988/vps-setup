@@ -1,0 +1,8 @@
+---
+# --- Non-secret configuration (secrets live in vault.yml) ---
+# Pin ALL cluster nodes to the exact same version
+elastic_stack_version: "9.5.7"
+
+# Host that holds both CAs. Set in inventory so ES and Kibana-only runs
+# (--tags kibana) can copy certs from it.
+es_ca_host: "tbd"
