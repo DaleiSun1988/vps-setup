@@ -15,3 +15,4 @@
 # - Playbooks determine which roles run on node1 by reading inventory group
 #   membership from inventory/hosts.yml.
 wg_ip: "10.10.0.1"
+wg_public_endpoint: "187.77.1.89" # this node's PUBLIC ip (peer dials this)

@@ -1,0 +1,15 @@
+---
+# Restart WireGuard one node at a time (rolling restart).
+#
+# Why:
+# - Any peer change rewrites wg0.conf on every node in the mesh.
+# - Restarting all nodes in parallel would drop wg0 everywhere at once,
+#   breaking quorum for services riding wg0 (Elasticsearch, MongoDB).
+# - With throttle: 1, only one node loses its tunnel at a time (e.g. 2/3 stay up).
+# - wg-quick@ is Type=oneshot, so `systemctl restart` blocks until the interface
+#   is back up before Ansible moves to the next node.
+- name: Restart wireguard
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ wg_interface }}"
+    state: restarted
+  throttle: 1

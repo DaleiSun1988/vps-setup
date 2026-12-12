@@ -3,6 +3,8 @@
 #   bootstrap.yml -> creates the admin user that we log in with
 #   base.yml      -> base packages, the firewall and vm.max_map_count
 #   network.yml   -> WireGuard, because nodes talk over the tunnel (transport 9300)
+# With these imports, this playbook is safe to run on a fresh server.
+# site.yml runs them once itself and sets skip_prereqs so they are not repeated.
 - name: Bootstrap
   ansible.builtin.import_playbook: bootstrap.yml
   when: not (skip_prereqs | default(false) | bool)
@@ -14,3 +16,23 @@
 - name: Network
   ansible.builtin.import_playbook: network.yml
   when: not (skip_prereqs | default(false) | bool)
+
+# Elasticsearch Stack
+# Two plays targeting separate inventory groups:
+#   1. Elasticsearch Cluster (`es_cluster`) : Node setup, clustering, TLS, and security.
+#   2. Kibana                (`kibana`)     : Analytics & visualization UI.
+# Both serve HTTPS directly on the WireGuard IP (no public proxy); certs come from
+# the private CAs on `es_ca_host`.
+#
+# IMPORTANT: Play 1 must run against the ENTITLE `es_cluster` group together
+# (avoid using `--limit` across cluster members) because:
+#   - TLS Certificate Exchange : Certs are issued on `es_ca_host` for every member.
+#   - Peer Discovery           : `discovery.seed_hosts` is rendered from all group members.
+#   - Cluster Health Gate      : Startup check validates that active node count matches the full size of `groups['es_cluster']`discovery.seed_hosts
+# ------------------------------------------------------------------------------
+- name: Elasticsearch cluster
+  hosts: es_cluster
+  become: true
+  roles:
+    - role: elasticsearch
+      tags: [elasticsearch, es, cluster]

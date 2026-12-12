@@ -1,2 +1,5 @@
 .vault_pass
 .ansible/
+docs/*-review-notes.md
+
+GEMINI.md
