@@ -1,0 +1,21 @@
+# Managed by Ansible - certutil input for the {{ pki_bundle }} bundle
+instances:
+{% for h in groups['es_cluster'] | sort %}
+{% set hv = hostvars[h] %}
+  - name: "{{ hv.es_node_name }}"
+{%   if pki_bundle == 'transport' %}
+    dns: ["{{ hv.es_node_name }}"]
+    ip: ["{{ hv.wg_ip }}"]
+{%   else %}
+    dns: {{ ([hv.es_node_name, 'localhost'] + ([hv.es_domain] if hv.es_domain is defined else [])) | to_json }}
+    ip: ["{{ hv.wg_ip }}", "127.0.0.1", "::1"]
+{%   endif %}
+{% endfor %}
+{% if pki_bundle == 'http' %}
+{%    for h in groups['kibana'] | default([]) | sort %}
+{%      set hv = hostvars[h] %}
+  - name: "kibana-{{ h }}"
+    dns: {{ (['localhost'] + ([hv.kibana_domain] if hv.kibana_domain is defined else [])) | to_json }}
+    ip: ["{{ hv.wg_ip }}", "127.0.0.1", "::1"]
+{%    endfor %}
+{% endif %}

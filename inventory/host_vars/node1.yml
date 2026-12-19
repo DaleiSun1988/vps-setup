@@ -16,3 +16,12 @@
 #   membership from inventory/hosts.yml.
 wg_ip: "10.10.0.1"
 wg_public_endpoint: "187.77.1.89" # this node's PUBLIC ip (peer dials this)
+
+es_node_name: "es1"
+es_cert_authority: true # both CAs (transport + http) and every cert are generated here
+
+# Optional DNS names added to the HTTPS certs (SANs) next to wg_ip. Point their
+# A records at the WireGuard IP (or use /etc/hosts on the laptop); they are only
+# reachable over the tunnel.
+kibana_domain: "kibana.sundalei.tech"
+es_domain: "es.sundalei.tech"

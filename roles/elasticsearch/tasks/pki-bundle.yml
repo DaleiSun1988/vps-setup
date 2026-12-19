@@ -1,0 +1,65 @@
+---
+# One private CA plus its leaf certs, generated with elasticsearch-certutil on
+# the cert-authority node. Included once per bundle by certs.yml with:
+#   pki_bundle -> "transport" or "http" (names the directory under es_pki_dir)
+#
+# Layout: {{ es_pki_dir }}/<bundle>/ca/ca.{crt,key}
+#         {{ es_pki_dir }}/<bundle>/certs/<instance>/<instance>.{crt,key}
+#
+# The CA is created once and never replaced. The leaf certs are regenerated
+# whenever instances.yml changes (a node joined, a SAN changed), so adding a host
+# to the inventory is enough to get it a cert.
+- name: PKI - create directories | {{ pki_bundle }}
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ es_pki_dir }}"
+    - "{{ es_pki_dir }}/{{ pki_bundle }}"
+    - "{{ es_pki_dir }}/{{ pki_bundle }}/certs"
+
+- name: PKI - generate CA | {{ pki_bundle }}
+  ansible.builtin.command:
+    cmd: >-
+      /usr/share/elasticsearch/bin/elasticsearch-certutil ca --pem --silent
+      --days "{{ es_pki_days }}"
+      --ca-dn "CN={{ cluster_name }} {{ pki_bundle }} CA"
+      --out "{{ es_pki_dir }}/{{ pki_bundle }}/ca.zip"
+    # This checks only if ca.zip exists; changing these options will not replace it.
+    creates: "{{ es_pki_dir }}/{{ pki_bundle }}/ca.zip"
+  register: elasticsearch_pki_ca_gen
+
+- name: PKI - unpack CA | {{ pki_bundle }}
+  ansible.builtin.unarchive:
+    src: "{{ es_pki_dir }}/{{ pki_bundle }}/ca.zip"
+    dest: "{{ es_pki_dir }}/{{ pki_bundle }}"
+    remote_src: true
+    # If this run creates ca.zip (changed: true), skip the file check and extract it.
+    # Otherwise, extract only if ca/ca.crt is missing.
+    creates: "{{ omit if elasticsearch_pki_ca_gen.changed else es_pki_dir ~ '/' ~ pki_bundle ~ '/ca/ca.crt' }}"
+
+- name: PKI - write instances.yml | {{ pki_bundle }}
+  ansible.builtin.template:
+    src: instances.yml.j2
+    dest: "{{ es_pki_dir }}/{{ pki_bundle }}/instances.yml"
+    mode: "0600"
+  register: elasticsearch_pki_instances
+
+# certutil refuses to overwrite its --out file, so drop the old bundle first.
+- name: PKI - discard certs issued for an older instance list | {{ pki_bundle }} # noqa: no-handler
+  ansible.builtin.file:
+    path: "{{ es_pki_dir }}/{{ pki_bundle }}/certs.zip"
+    state: absent
+  when: elasticsearch_pki_instances.changed
+
+- name: PKI - generate certs | {{ pki_bundle }}
+  ansible.builtin.command:
+    cmd: >-
+      /usr/share/elasticsearch/bin/elasticsearch-certutil cert --pem
+      --days {{ es_pki_days }}
+      --in {{ es_pki_dir }}/{{ pki_bundle }}/instances.yml
+      --ca-cert {{ es_pki_dir }}/{{ pki_bundle }}/ca/ca.crt
+      --ca-key {{ es_pki_dir }}/{{ pki_bundle }}/ca/ca.key
+      --out {{ es_pki_dir }}/{{ pki_bundle }}/certs.zip
+    creates: "{{ es_pki_dir }}/{{ pki_bundle }}/certs.zip"

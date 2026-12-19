@@ -3,6 +3,23 @@
 # Pin ALL cluster nodes to the exact same version
 elastic_stack_version: "9.5.7"
 
+cluster_name: "sundalei-es"
+
+# --- TLS (self-signed, private CAs) ---
+# ES HTTP (9200) and Kibana (5601) serve HTTPS directly on the WireGuard IP; there
+# is no public reverse proxy. Both are reachable only from wg_subnet_cidr.
+#
+# Two CAs, both created on the es_cert_authority node under es_pki_dir:
+#   transport -> node-to-node (9300) only. Never trusted outside the cluster:
+#                any cert it signs is accepted as a cluster node.
+#   http      -> ES HTTP + Kibana. This is the CA your laptops trust.
+es_pki_dir: "/root/es-pki"
+es_pki_days: 365 # validity of both CAs and every leaf cert
+
 # Host that holds both CAs. Set in inventory so ES and Kibana-only runs
 # (--tags kibana) can copy certs from it.
-es_ca_host: "tbd"
+es_ca_host: >-
+  {{ groups['es_cluster'] | map('extract', hostvars)
+     | selectattr('es_cert_authority', 'defined')
+     | selectattr('es_cert_authority')
+     | map(attribute='inventory_hostname') | first }}

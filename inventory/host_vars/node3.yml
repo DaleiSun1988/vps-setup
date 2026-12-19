@@ -10,3 +10,5 @@
 #   membership from inventory/hosts.yml.
 wg_ip: "10.10.0.3"
 wg_public_endpoint: "177.7.34.25" # this node's PUBLIC ip (peer dials this)
+es_node_name: "es3"
+es_cert_authority: false

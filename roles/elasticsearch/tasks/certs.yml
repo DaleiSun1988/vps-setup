@@ -10,6 +10,7 @@
 
 - name: Generate both CAs and all certs on the authority node
   ansible.builtin.include_tasks: pki-bundle.yml
+  loop: [transport, http]
   loop_control:
     loop_var: pki_bundle
   when: inventory_hostname == es_ca_host
