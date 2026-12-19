@@ -46,7 +46,8 @@
     mode: "0600"
   register: elasticsearch_pki_instances
 
-# certutil refuses to overwrite its --out file, so drop the old bundle first.
+# certutil refuses to overwrite certs.zip, and Ansible's creates guard would skip
+# this task while it exists. Remove the old bundle after instances.yml changes.
 - name: PKI - discard certs issued for an older instance list | {{ pki_bundle }} # noqa: no-handler
   ansible.builtin.file:
     path: "{{ es_pki_dir }}/{{ pki_bundle }}/certs.zip"
@@ -56,10 +57,22 @@
 - name: PKI - generate certs | {{ pki_bundle }}
   ansible.builtin.command:
     cmd: >-
-      /usr/share/elasticsearch/bin/elasticsearch-certutil cert --pem
+      /usr/share/elasticsearch/bin/elasticsearch-certutil cert --pem --silent
       --days {{ es_pki_days }}
       --in {{ es_pki_dir }}/{{ pki_bundle }}/instances.yml
       --ca-cert {{ es_pki_dir }}/{{ pki_bundle }}/ca/ca.crt
       --ca-key {{ es_pki_dir }}/{{ pki_bundle }}/ca/ca.key
       --out {{ es_pki_dir }}/{{ pki_bundle }}/certs.zip
     creates: "{{ es_pki_dir }}/{{ pki_bundle }}/certs.zip"
+  register: elasticsearch_pki_certs_gen
+
+- name: PKI - unpack certs | {{ pki_bundle }}
+  ansible.builtin.unarchive:
+    src: "{{ es_pki_dir }}/{{ pki_bundle }}/certs.zip"
+    dest: "{{ es_pki_dir }}/{{ pki_bundle }}/certs"
+    remote_src: true
+    # Force on fresh certs; otherwise only if a previous run died before unpacking.
+    creates: "{{ omit if elasticsearch_pki_certs_gen.changed else pki_first_cert }}"
+  vars:
+    pki_first_name: "{{ hostvars[groups['es_cluster'] | sort | first].es_node_name }}"
+    pki_first_cert: "{{ es_pki_dir }}/{{ pki_bundle }}/certs/{{ pki_first_name }}/{{ pki_first_name }}.crt"

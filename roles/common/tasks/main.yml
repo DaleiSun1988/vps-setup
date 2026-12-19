@@ -12,7 +12,7 @@
     name: "{{ base_packages }}"
     state: present
   vars:
-    base_packages: ['curl', 'unzip', 'git', 'firewalld', 'vim']
+    base_packages: ['curl', 'unzip', 'git', 'firewalld', 'vim', 'tree']
 
 # --- Firewall baseline ---
 # firewalld is the default and SSH is already allowed; just ensure it runs.

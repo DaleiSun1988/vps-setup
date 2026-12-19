@@ -16,6 +16,10 @@ cluster_name: "sundalei-es"
 es_pki_dir: "/root/es-pki"
 es_pki_days: 365 # validity of both CAs and every leaf cert
 
+# The http CA is copied here on the control machine; import it into the
+# laptop's trust store (see README "Trusting the HTTP CA").
+es_http_ca_local: "{{ lookup('env', 'HOME') }}/.vps-setup/elastic-http-ca.crt"
+
 # Host that holds both CAs. Set in inventory so ES and Kibana-only runs
 # (--tags kibana) can copy certs from it.
 es_ca_host: >-

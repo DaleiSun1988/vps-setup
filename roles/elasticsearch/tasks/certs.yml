@@ -14,3 +14,11 @@
   loop_control:
     loop_var: pki_bundle
   when: inventory_hostname == es_ca_host
+
+- name: Copy the http CA to the control machine (import it on your laptops)
+  ansible.builtin.fetch:
+    src: "{{ es_pki_dir }}/http/ca/ca.crt"
+    dest: "{{ es_http_ca_local }}"
+    flat: true
+  run_once: true
+  delegate_to: "{{ es_ca_host }}"
