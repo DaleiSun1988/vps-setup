@@ -22,3 +22,11 @@
     flat: true
   run_once: true
   delegate_to: "{{ es_ca_host }}"
+
+- name: Ensure certs dir exists
+  ansible.builtin.file:
+    path: "{{ es_cert_dir }}"
+    state: directory
+    owner: root
+    group: elasticsearch
+    mode: "0750"

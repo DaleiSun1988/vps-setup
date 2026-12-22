@@ -20,6 +20,9 @@ es_pki_days: 365 # validity of both CAs and every leaf cert
 # laptop's trust store (see README "Trusting the HTTP CA").
 es_http_ca_local: "{{ lookup('env', 'HOME') }}/.vps-setup/elastic-http-ca.crt"
 
+# Where ES reads its PEM files (relative paths in elasticsearch.yml resolve here)
+es_cert_dir: "/etc/elasticsearch/certs"
+
 # Host that holds both CAs. Set in inventory so ES and Kibana-only runs
 # (--tags kibana) can copy certs from it.
 es_ca_host: >-

@@ -1,0 +1,105 @@
+---
+# Standalone demo: `delegate_to` + `slurp` + `loop` + `register`
+#
+# Safe to run against the real inventory:
+#   - Does NOT require root (`become: false`)
+#   - Does NOT touch `/root/es-pki` or `/etc/elasticsearch`
+#   - Writes only dummy text files in `/tmp/ansible-delegate-demo` on `es_ca_host`
+#     and deletes them automatically in the `always:` block.
+#
+# Run from the repository root:
+#   ansible-playbook playbooks/demo.yml
+- name: Demo delegate_to and slurp+loop registered result format
+  hosts: es_cluster
+  gather_facts: false
+  become: false
+  vars:
+    demo_dir: /tmp/ansible-delegate-demo
+    demo_pki_files:
+      - src: "ca.crt"
+        dest: "http-ca.crt"
+        mode: "0644"
+      - src: "{{ es_node_name }}.crt"
+        dest: "http.crt"
+        mode: "0644"
+
+  tasks:
+    - name: Run demo and guarantee cleanup
+      block:
+        # 1. Prepare harmless dummy files ONLY on the authority host (node1)
+        - name: Setup - create demo directory on {{ es_ca_host }}
+          ansible.builtin.file:
+            path: "{{ demo_dir }}"
+            state: directory
+            mode: "0755"
+          when: inventory_hostname == es_ca_host
+
+        - name: Setup - create dummy CA file on {{ es_ca_host }}
+          ansible.builtin.copy:
+            dest: "{{ demo_dir }}/ca.crt"
+            content: "DUMMY-CA-CERT-ON-{{ es_ca_host }}\n"
+            mode: "0644"
+          when: inventory_hostname == es_ca_host
+
+        - name: Setup - create one dummy cert per node on {{ es_ca_host }}
+          ansible.builtin.copy:
+            dest: "{{ demo_dir }}/{{ hostvars[item].es_node_name }}.crt"
+            content: "DUMMY-CERT-FOR-{{ item }} ({{ hostvars[item].es_node_name }})\n"
+            mode: "0644"
+          loop: "{{ groups['es_cluster'] | sort }}"
+          when: inventory_hostname == es_ca_host
+
+        # 2. Prove: variables come from EACH host, execution happens on es_ca_host
+        - name: Run hostname with each target host's variables on {{ es_ca_host }}
+          ansible.builtin.command:
+            argv:
+              - /bin/sh
+              - -c
+              - >-
+                printf 'target=%s | es_node_name=%s | wg_ip=%s | ACTUALLY_EXECUTED_ON=%s'
+                '{{ inventory_hostname }}'
+                '{{ es_node_name }}'
+                '{{ wg_ip }}'
+                "$(hostname)"
+          delegate_to: "{{ es_ca_host }}"
+          register: delegate_proof
+          changed_when: false
+
+        - name: Debug - delegation proof, every node execution on {{ es_ca_host }}
+          ansible.builtin.debug:
+            var: delegate_proof.stdout
+
+        # 3. Mirror the real certs.yml pattern (without no_log since files are dummy text)
+        - name: Read this node's dummy cert material from {{ es_ca_host }}
+          ansible.builtin.slurp:
+            src: "{{ demo_dir }}/{{ item.src }}"
+          loop: "{{ demo_pki_files }}"
+          loop_control:
+            label: "{{ item.src }}"
+          delegate_to: "{{ es_ca_host }}"
+          register: demo_pki_slurp
+
+        # 4. Inspect the exact raw `register` dictionary on node2
+        - name: Debug - raw registered structure of demo_pki_slurp (shown for node2)
+          ansible.builtin.debug:
+            var: demo_pki_slurp
+          when: inventory_hostname == 'node2'
+
+        # 5. Show how a normal follow-up task (NO delegate_to) uses demo_pki_slurp.results
+        - name: Debug - consume demo_pki_slurp.results on each target host
+          ansible.builtin.debug:
+            msg: >-
+              target_host={{ inventory_hostname }} |
+              dest={{ item.item.dest }} |
+              mode={{ item.item.mode }} |
+              decoded={{ item.content | b64decode | trim }}
+          loop: "{{ demo_pki_slurp.results }}"
+          loop_control:
+            label: "{{ item.item.dest }}"
+
+      always:
+        - name: Cleanup - remove demo directory from {{ es_ca_host }}
+          ansible.builtin.file:
+            path: "{{ demo_dir }}"
+            state: absent
+          when: inventory_hostname == es_ca_host
