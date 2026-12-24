@@ -30,3 +30,9 @@
     owner: root
     group: elasticsearch
     mode: "0750"
+
+- name: Read this node's cert material from the authority node
+  ansible.builtin.slurp:
+    src: "{{ es_pki_dir }}/{{ item.src }}"
+  loop: "{{ elasticsearch_pki_files }}"
+  delegate_to: "{{ es_ca_host }}"

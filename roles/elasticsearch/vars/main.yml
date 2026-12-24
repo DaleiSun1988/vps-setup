@@ -1,0 +1,4 @@
+---
+# Files each node pulls from es_ca_host (src under es_pki_dir -> dest in es_cert_dir).
+elasticsearch_pki_files:
+  - { src: "transport/ca/ca.crt"}
